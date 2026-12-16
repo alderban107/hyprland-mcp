@@ -154,10 +154,12 @@ def legacy_to_lua(command: str, args: str = "") -> str | None:
             mods = match.group("mods").strip()
             key = match.group("key").strip()
             window = match.group("window").strip()
-            mods_param = f"mods = {_lua_str(mods)}, " if mods else ""
+            # `mods` is required by hl.dsp.send_shortcut even when empty —
+            # omitting it fails with "'mods' is required".
             return (
                 "hl.dsp.send_shortcut({"
-                f"{_window_param(window)}{mods_param}key = {_lua_str(key)}"
+                f"{_window_param(window)}mods = {_lua_str(mods)}, "
+                f"key = {_lua_str(key)}"
                 "})"
             )
         return None

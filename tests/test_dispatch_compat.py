@@ -107,10 +107,11 @@ class TestLegacyToLua:
         )
 
     def test_sendshortcut_without_mods(self):
-        # The server emits ", Return, " for a bare key.
+        # The server emits ", Return, " for a bare key. `mods` is still
+        # required by the Lua dispatcher, so it must be present but empty.
         assert (
             legacy_to_lua("sendshortcut", ", Return, ")
-            == 'hl.dsp.send_shortcut({key = "Return"})'
+            == 'hl.dsp.send_shortcut({mods = "", key = "Return"})'
         )
 
     def test_exec(self):
