@@ -3,6 +3,7 @@
 import asyncio
 import json
 
+from .dispatch_compat import dispatch_compat
 from .errors import HyprctlError, require_tool
 
 
@@ -29,23 +30,16 @@ async def query(command: str) -> dict | list:
 async def dispatch(command: str, args: str = "") -> str:
     """Run a hyprctl dispatch command.
 
+    Works on both legacy Hyprland and Hyprland 0.55+ (Lua config), where
+    `hyprctl dispatch` requires Lua dispatcher syntax. See dispatch_compat.
+
     Example: dispatch("focuswindow", "class:firefox")
     """
     require_tool("hyprctl")
-    cmd = ["hyprctl", "dispatch", command]
-    if args:
-        cmd.append(args)
-    proc = await asyncio.create_subprocess_exec(
-        *cmd,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    stdout, stderr = await proc.communicate()
-    if proc.returncode != 0:
-        raise HyprctlError(
-            f"hyprctl dispatch {command} {args} failed: {stderr.decode().strip()}"
-        )
-    return stdout.decode().strip()
+    try:
+        return await dispatch_compat(command, args)
+    except RuntimeError as e:
+        raise HyprctlError(str(e)) from e
 
 
 async def batch(commands: list[str]) -> str:

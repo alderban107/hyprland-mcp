@@ -23,6 +23,22 @@ Built for [Claude Code](https://docs.anthropic.com/en/docs/claude-code), but wor
 
 The install script checks for all of these and offers to install any that are missing.
 
+### MCP SDK
+
+This server targets the **mcp 2.x** Python SDK (`mcp[cli]>=2`), where `FastMCP`
+was renamed to `MCPServer`. The 1.x SDK is not supported — installing it will
+make the server fail to start with
+`ModuleNotFoundError: No module named 'mcp.server.fastmcp'`.
+
+### Hyprland version support
+
+Hyprland 0.55+ moved its configuration to Lua, and `hyprctl dispatch` now
+evaluates its argument as Lua code — the legacy dispatcher syntax
+(`hyprctl dispatch movecursor 100 100`) is rejected with a syntax error.
+
+This server detects which syntax the running Hyprland accepts and uses the
+matching one, so it works on both pre-0.55 and 0.55+ systems.
+
 ## Installation
 
 ```bash

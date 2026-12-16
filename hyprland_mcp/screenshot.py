@@ -4,7 +4,7 @@ import asyncio
 import io
 
 from PIL import Image as PILImage
-from mcp.server.fastmcp import Image
+from mcp.server.mcpserver import Image
 
 from . import hyprctl
 from .errors import ScreenshotError, require_tool
