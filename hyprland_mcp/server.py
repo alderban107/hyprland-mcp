@@ -1,11 +1,12 @@
 """Hyprland MCP server — desktop automation tools for Claude."""
 
-from mcp.server.fastmcp import FastMCP, Image
+from mcp.server.mcpserver import MCPServer, Image
 
 from . import hyprctl
 from .errors import check_tools
+from .workspaces import workspace_id_suffix, workspace_matches, workspace_sort_key
 
-mcp = FastMCP(
+mcp = MCPServer(
     "hyprland",
     instructions=(
         "Desktop automation server for Hyprland (Wayland). "
@@ -37,11 +38,11 @@ async def list_monitors() -> str:
 async def list_workspaces() -> str:
     """List all active workspaces with window counts."""
     workspaces = await hyprctl.query("workspaces")
-    workspaces.sort(key=lambda w: w["id"])
+    workspaces.sort(key=workspace_sort_key)
     lines = []
     for w in workspaces:
         lines.append(
-            f"- Workspace {w['name']} (id={w['id']}): "
+            f"- Workspace {w['name']}{workspace_id_suffix(w)}: "
             f"{w['windows']} window(s), monitor {w['monitor']}"
         )
     return "\n".join(lines)
@@ -69,16 +70,19 @@ async def get_cursor_position() -> str:
 
 
 @mcp.tool()
-async def list_windows(workspace: int | None = None, monitor: str | None = None) -> str:
+async def list_windows(
+    workspace: int | str | None = None,
+    monitor: str | None = None,
+) -> str:
     """List all open windows with class, title, size, and position.
 
     Args:
-        workspace: Filter to a specific workspace number
+        workspace: Filter to a specific workspace, by number or name
         monitor: Filter to a specific monitor name
     """
     clients = await hyprctl.query("clients")
     if workspace is not None:
-        clients = [c for c in clients if c["workspace"]["id"] == workspace]
+        clients = [c for c in clients if workspace_matches(c["workspace"], workspace)]
     if monitor is not None:
         clients = [c for c in clients if c["monitor"] == monitor]
     if not clients:
@@ -148,7 +152,7 @@ async def move_window(
     results = []
     addr = target or ""
     if x is not None and y is not None:
-        await hyprctl.dispatch("movewindowpixel", f"exact {x} {y},{addr}")
+        await hyprctl.dispatch("movewindowpixel", f"exact {x},{y},{addr}")
         results.append(f"Moved to ({x},{y})")
     if workspace is not None:
         if target:
@@ -174,7 +178,7 @@ async def resize_window(
         height: Target height in pixels
         target: Window selector. If omitted, resizes the active window.
     """
-    await hyprctl.dispatch("resizewindowpixel", f"exact {width} {height},{target or ''}")
+    await hyprctl.dispatch("resizewindowpixel", f"exact {width}x{height},{target or ''}")
     return f"Resized to {width}x{height}"
 
 
